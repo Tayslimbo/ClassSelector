@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Classroom Selector — Mr. Taylor</title>
+  <style>
+    :root{
+      --bg:#0f172a; --panel:#0b1220; --muted:#94a3b8; --text:#e5e7eb;
+      --accent:#22d3ee; --accent2:#a78bfa; --good:#34d399; --warn:#f59e0b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+      background: radial-gradient(1200px 800px at 10% -10%, #1e293b 0%, var(--bg) 50%),
+                  radial-gradient(900px 600px at 110% 10%, #1f223a 0%, var(--bg) 40%);
+      color:var(--text);
+      min-height:100vh;
+    }
+    header{
+      padding: 20px; border-bottom:1px solid #243041;
+      position:sticky; top:0; backdrop-filter:blur(6px);
+      background:linear-gradient(180deg, #111827dd, #0f172a00);
+      display:flex; gap:16px; align-items:center; flex-wrap:wrap;
+    }
+    .logo{ font-weight:800; letter-spacing:.3px }
+    .hint{ font-size:12px; color:var(--muted) }
+    main{ padding:20px; display:grid; grid-template-columns: 380px 1fr; gap:16px; }
+    @media (max-width: 1000px){ main{ grid-template-columns: 1fr; } }
+    .card{
+      background:linear-gradient(180deg, var(--panel), #090f1aee);
+      border:1px solid #1f2940; border-radius:16px; padding:16px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.03);
+    }
+    h2,h3{ margin:0 0 10px; }
+    textarea,input,select,button{
+      background:#0b1220; color:var(--text);
+      border:1px solid #26324a; border-radius:10px; padding:10px 12px; font-size:14px;
+      outline:none; transition:.2s border,.2s transform,.2s box-shadow;
+    }
+    textarea{ width:100%; min-height:120px; resize:vertical; }
+    textarea:focus, input:focus, select:focus{ border-color:var(--accent); box-shadow:0 0 0 3px #22d3ee22; }
+    .btn{ cursor:pointer; background:linear-gradient(180deg,#121a30,#0b1220); }
+    .btn:hover{ border-color:var(--accent); transform: translateY(-1px); }
+    .btn.primary{ background:linear-gradient(180deg,#22d3ee,#0ea5e9); color:#05232a; border-color:#3dd5f3; font-weight:700; }
+    .btn.good{ background:linear-gradient(180deg,#34d399,#10b981); color:#052a1f; border-color:#24b67f; }
+    .btn.warn{ background:linear-gradient(180deg,#f59e0b,#f97316); color:#2a1205; border-color:#f3a43a; }
+    .grid{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; }
+    @media (max-width: 560px){ .grid{ grid-template-columns:1fr; } }
+    .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .pill{ display:inline-flex; align-items:center; gap:6px; background:#0b1220; border:1px solid #2a3753; padding:6px 10px; border-radius:999px; font-size:12px; }
+    #output{ min-height:160px; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:800; font-size:34px; border:1px solid #25314b; border-radius:16px; background:#0a1325; padding:18px; }
+    .table{ width:100%; border-collapse:collapse; }
+    .table th,.table td{ border-bottom:1px solid #23304a; padding:8px; text-align:left; font-size:13px; }
+    .right{text-align:right}
+    .two-col{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    @media (max-width: 900px){ .two-col{ grid-template-columns:1fr; } }
+    .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">🎲 Classroom Selector</div>
+    <div class="hint">Random Student (by Period) • Face Person A/B • Shoulder Partner A/B • Group # 1–6 • Person # 1–4 • Random “See Who” (A vs B)</div>
+    <div style="margin-left:auto" class="row">
+      <label class="row"><input type="checkbox" id="avoidRepeats"> <span class="hint">Avoid repeats (per period)</span></label>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: ROSTER & QUESTIONS -->
+    <section class="card">
+      <h2>Rosters by Period</h2>
+      <div class="row">
+        <label>Period</label>
+        <select id="periodSelect">
+          <option value="1">Period 1</option>
+          <option value="2">Period 2</option>
+          <option value="5">Period 5</option>
+          <option value="6">Period 6</option>
+        </select>
+        <input id="rosterTitle" placeholder="Optional: roster name (e.g., Bio P1)" />
+      </div>
+      <div class="row">
+        <input type="file" id="fileInput" accept=".csv" />
+        <button class="btn" id="downloadTemplate">Download CSV Template</button>
+      </div>
+      <textarea id="rosterText" placeholder="For the selected period: paste roster here (one per line) or CSV with headers:
+Name,Birthday,Height
+Alex,2008-11-03,66
+Brianna,11/14,62
+Carlos,,70
+"></textarea>
+      <div class="row">
+        <button class="btn" id="loadRoster">Load Roster to Selected Period</button>
+        <button class="btn" id="saveRoster">Save All Periods</button>
+      </div>
+      <div id="rosterMeta" class="hint"></div>
+      <div style="height:10px"></div>
+
+      <div class="two-col">
+        <div>
+          <h3>Roster Preview — <span id="periodLabel">Period 1</span></h3>
+          <div id="rosterTableWrap"></div>
+        </div>
+        <div>
+          <h3>“See Who” Templates (14) — use {A} and {B}</h3>
+          <textarea id="questionsText">Who has the sooner upcoming birthday: {A} or {B}?
+Who has the earlier birthday in the year (MM/DD): {A} or {B}?
+Who is taller: {A} or {B}?
+Who is shorter: {A} or {B}?
+Whose name comes first alphabetically: {A} or {B}?
+Whose name comes last alphabetically: {A} or {B}?
+Who has the longer full name: {A} or {B}?
+Who has the longer first name: {A} or {B}?
+Who has more vowels in their name: {A} or {B}?
+Who has more consonants in their name: {A} or {B}?
+Who has double letters in their name: {A} or {B}?
+Whose birthday is in the current month (exactly one): {A} or {B}?
+Who has more words in their name: {A} or {B}?
+Whose name ends earlier in the alphabet (by last letter): {A} or {B}?</textarea>
+          <div class="row">
+            <button class="btn" id="saveQuestions">Save Templates</button>
+            <span class="hint">Button will pick two students & a template, ensuring the question applies (no ties, data present).</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROLS & OUTPUT -->
+    <section class="card">
+      <h2>Controls</h2>
+      <div class="row">
+        <label>Random Student from:</label>
+        <select id="periodPick">
+          <option value="1">Period 1</option>
+          <option value="2">Period 2</option>
+          <option value="5">Period 5</option>
+          <option value="6">Period 6</option>
+        </select>
+        <button class="btn primary" id="pickStudent">🎓 Random Student</button>
+      </div>
+
+      <div style="height:8px"></div>
+
+      <div class="grid">
+        <button class="btn" id="facePersonAB">🙂 Face Person — A or B</button>
+        <button class="btn" id="shoulderPartnerAB">🧍‍♂️ Shoulder Partner — A or B</button>
+        <button class="btn" id="groupNum">🔢 Group # 1–6</button>
+        <button class="btn" id="personNum">👥 Person # 1–4</button>
+        <button class="btn good" id="randomSeeWho">🔍 Random “See Who” (A vs B)</button>
+        <button class="btn warn" id="resetSeen">♻️ Reset “seen” list (selected period)</button>
+      </div>
+
+      <div style="height:10px"></div>
+      <div id="output">Ready ✨</div>
+      <div style="height:8px"></div>
+      <div class="row" style="justify-content:center">
+        <span class="pill"><span class="mono">Seen (period)</span>: <span id="seenCount">0</span></span>
+        <span class="pill"><span class="mono">Students (period)</span>: <span id="studentCount">0</span></span>
+        <span class="pill"><span class="mono">Roster</span>: <span id="rosterName">Untitled</span></span>
+      </div>
+
+      <div style="height:12px"></div>
+      <div class="card" style="background:#0a1223; border-color:#1f2a46;">
+        <h3>Notes</h3>
+        <ul>
+          <li>CSV headers supported: <span class="mono">Name,Birthday,Height</span>. Birthday: <span class="mono">YYYY-MM-DD</span> or <span class="mono">MM/DD</span>. Height: inches (<span class="mono">66</span>), feet+inches (<span class="mono">5'10\"</span>), or centimeters (<span class="mono">170cm</span>).</li>
+          <li>“Avoid repeats” prevents Random Student from picking the same student twice until all have been seen (per period).</li>
+          <li>“Random ‘See Who’ (A vs B)” picks two students and a template that *fits* them; it outputs the **question only**.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer style="padding:12px 20px; color:var(--muted); text-align:center; font-size:12px">Built for teachers. Everything saves locally in your browser.</footer>
+
+  <script>
+    // ===== Utilities & State (by period) =====
+    const $ = (s)=>document.querySelector(s);
+    const periods = ["1","2","5","6"];
+
+    const rosterKey = "mt_selector_rosters_by_period_v3";
+    const seenKey   = "mt_selector_seen_by_period_v3";
+    const settingsKey = "mt_selector_settings_v3";
+    const questionsKey = "mt_selector_questions_v3";
+    const titlesKey = "mt_selector_roster_titles_v3";
+
+    let rosters = {}; periods.forEach(p=>rosters[p]=[]);
+    let seenByPeriod = {}; periods.forEach(p=>seenByPeriod[p]=[]);
+    let rosterTitles = {}; periods.forEach(p=>rosterTitles[p]=`Period ${p}`);
+
+    let currentPeriod = "1";
+
+    function escapeHtml(str){return String(str).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+    function onlyLetters(s){ return (s||"").toLowerCase().replace(/[^a-z]/g,""); }
+    function vowelsCount(s){ return (onlyLetters(s).match(/[aeiou]/g)||[]).length; }
+    function consonantsCount(s){ return (onlyLetters(s).match(/[^aeiou]/g)||[]).length; }
+    function wordsCount(s){ return (String(s||"").trim().split(/\s+/).filter(Boolean)).length; }
+    function firstName(s){ return String(s||"").trim().split(/\s+/)[0] || ""; }
+    function hasDoubleLetters(s){ return /([a-zA-Z])\1/.test(String(s||"")); }
+
+    function parseHeight(val){
+      if(!val) return null; val=String(val).trim();
+      const cm = val.match(/^(\d+(?:\.\d+)?)\s*cm$/i);
+      if(cm) return Math.round(parseFloat(cm[1]) / 2.54);
+      const ftIn = val.match(/^(\d)'\s*(\d{1,2})"?$/);
+      if(ftIn) return parseInt(ftIn[1])*12 + parseInt(ftIn[2]);
+      const n = parseFloat(val); return Number.isFinite(n) ? Math.round(n) : null;
+    }
+    function parseBirthday(val){
+      if(!val) return null; val=String(val).trim();
+      let m;
+      if((m=val.match(/^(\d{4})-(\d{2})-(\d{2})$/))) return {month:parseInt(m[2]), day:parseInt(m[3])};
+      if((m=val.match(/^(\d{1,2})\/(\d{1,2})$/))) return {month:parseInt(m[1]), day:parseInt(m[2])};
+      return null;
+    }
+    function birthMMDD(b){ return b ? String(b.month).padStart(2,'0') + '/' + String(b.day).padStart(2,'0') : null; }
+    function stripTime(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function nextBirthdayOffset(month,day){
+      const today = new Date();
+      const year = today.getFullYear();
+      const bThisYear = new Date(year, month-1, day);
+      const bNextYear = new Date(year+1, month-1, day);
+      const target = (bThisYear >= stripTime(today)) ? bThisYear : bNextYear;
+      return stripTime(target) - stripTime(today); // ms
+    }
+    function dayOfYear(month,day){
+      const d = new Date(2024, month-1, day);
+      const start = new Date(2024,0,1);
+      return Math.floor((d-start)/86400000)+1;
+    }
+
+    function saveAll(){
+      localStorage.setItem(rosterKey, JSON.stringify(rosters));
+      localStorage.setItem(seenKey, JSON.stringify(seenByPeriod));
+      localStorage.setItem(settingsKey, JSON.stringify({avoidRepeats: $("#avoidRepeats").checked}));
+      localStorage.setItem(questionsKey, $("#questionsText").value);
+      localStorage.setItem(titlesKey, JSON.stringify(rosterTitles));
+    }
+    function loadAll(){
+      try{
+        const r = JSON.parse(localStorage.getItem(rosterKey)||"{}");
+        const s = JSON.parse(localStorage.getItem(seenKey)||"{}");
+        const st = JSON.parse(localStorage.getItem(settingsKey)||"{}");
+        const q = localStorage.getItem(questionsKey);
+        const tt = JSON.parse(localStorage.getItem(titlesKey)||"{}");
+        if(r && typeof r==="object") rosters = Object.assign({1:[],2:[],5:[],6:[]}, r);
+        if(s && typeof s==="object") seenByPeriod = Object.assign({1:[],2:[],5:[],6:[]}, s);
+        if(tt && typeof tt==="object") rosterTitles = Object.assign({1:"Period 1",2:"Period 2",5:"Period 5",6:"Period 6"}, tt);
+        $("#avoidRepeats").checked = !!st.avoidRepeats;
+        if(q!=null) $("#questionsText").value = q;
+      }catch(e){ console.warn(e); }
+      updateUI();
+    }
+
+    function setPeriod(p){
+      currentPeriod = String(p);
+      $("#periodSelect").value = currentPeriod;
+      $("#periodPick").value = currentPeriod;
+      $("#periodLabel").textContent = `Period ${currentPeriod}`;
+      $("#rosterTitle").value = rosterTitles[currentPeriod] || `Period ${currentPeriod}`;
+      renderTable();
+      updateCounters();
+    }
+
+    function renderTable(){
+      const students = rosters[currentPeriod] || [];
+      if(students.length===0){ $("#rosterTableWrap").innerHTML='<div class="hint">No roster loaded yet for this period.</div>'; return; }
+      const rows = students.map((s,i)=>`
+        <tr>
+          <td>${i+1}</td>
+          <td>${escapeHtml(s.name)}</td>
+          <td>${s.birthday ? (String(s.birthday.month).padStart(2,'0')+'/'+String(s.birthday.day).padStart(2,'0')) : '<span class="hint">—</span>'}</td>
+          <td class="right">${(s.heightInInches!=null)? (s.heightInInches+' in') : '<span class="hint">—</span>'}</td>
+        </tr>`).join("");
+      $("#rosterTableWrap").innerHTML = `
+        <table class="table">
+          <thead><tr><th>#</th><th>Name</th><th>Birthday</th><th class="right">Height</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    function updateCounters(){
+      const students = rosters[$("#periodPick").value] || [];
+      const seen = new Set(seenByPeriod[$("#periodPick").value] || []);
+      $("#studentCount").textContent = students.length;
+      $("#seenCount").textContent = seen.size;
+      $("#rosterName").textContent = rosterTitles[$("#periodPick").value] || `Period ${$("#periodPick").value}`;
+    }
+    function setOutput(msg){ $("#output").textContent = msg; }
+
+    // ===== Random & actions =====
+    function randomChoice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+    function pickTwoDistinct(students){
+      if(students.length < 2) return null;
+      let a = Math.floor(Math.random()*students.length);
+      let b = Math.floor(Math.random()*students.length);
+      let guard=0;
+      while(b===a && guard<50){ b = Math.floor(Math.random()*students.length); guard++; }
+      return [students[a], students[b]];
+    }
+
+    function pickStudent(){
+      const p = $("#periodPick").value;
+      const students = rosters[p] || [];
+      if(students.length===0) return setOutput(`Load a roster for Period ${p} first`);
+      let seenArr = Array.isArray(seenByPeriod[p]) ? seenByPeriod[p] : [];
+      let seenSet = new Set(seenArr);
+      let pool = students.map((_,i)=>i);
+      if($("#avoidRepeats").checked){
+        pool = pool.filter(i=>!seenSet.has(i));
+        if(pool.length===0){ seenSet.clear(); pool = students.map((_,i)=>i); }
+      }
+      const idx = randomChoice(pool);
+      seenSet.add(idx);
+      seenByPeriod[p] = [...seenSet];
+      saveAll();
+      updateCounters();
+      setOutput(students[idx].name + ` — (Period ${p})`);
+    }
+    function facePersonAB(){ setOutput(Math.random()<0.5 ? "Face Person: A" : "Face Person: B"); }
+    function shoulderPartnerAB(){ setOutput(Math.random()<0.5 ? "Shoulder Partner: A" : "Shoulder Partner: B"); }
+    function groupNum(){ setOutput("Group # " + (Math.floor(Math.random()*6)+1)); }
+    function personNum(){ setOutput("Person # " + (Math.floor(Math.random()*4)+1)); }
+
+    // ===== See Who (A vs B) =====
+    function randomSeeWho(){
+      const p = $("#periodPick").value;
+      const students = rosters[p] || [];
+      if(students.length < 2) return setOutput("Need at least 2 students in this period.");
+      const templates = $("#questionsText").value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+      if(templates.length===0) return setOutput("Add templates with {A} and {B}");
+      for(let attempt=0; attempt<60; attempt++){
+        const pair = pickTwoDistinct(students);
+        if(!pair) break;
+        const [A,B] = pair;
+        const t = randomChoice(templates);
+        if(isTemplateValid(t, A, B)){
+          const q = t.replaceAll("{A}", A.name).replaceAll("{B}", B.name);
+          setOutput(q);
+          return;
+        }
+      }
+      setOutput("Couldn’t make a decisive A vs B question with current data. Try another period or add birthdays/heights.");
+    }
+
+    function onlyLetters(s){ return (s||"").toLowerCase().replace(/[^a-z]/g,""); }
+    function vowelsCount(s){ return (onlyLetters(s).match(/[aeiou]/g)||[]).length; }
+    function consonantsCount(s){ return (onlyLetters(s).match(/[^aeiou]/g)||[]).length; }
+    function wordsCount(s){ return (String(s||"").trim().split(/\s+/).filter(Boolean)).length; }
+    function firstName(s){ return String(s||"").trim().split(/\s+/)[0] || ""; }
+    function hasDoubleLetters(s){ return /([a-zA-Z])\1/.test(String(s||"")); }
+
+    function birthMMDD(b){ return b ? String(b.month).padStart(2,'0') + '/' + String(b.day).padStart(2,'0') : null; }
+    function stripTime(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function nextBirthdayOffset(month,day){
+      const today = new Date();
+      const year = today.getFullYear();
+      const bThisYear = new Date(year, month-1, day);
+      const bNextYear = new Date(year+1, month-1, day);
+      const target = (bThisYear >= stripTime(today)) ? bThisYear : bNextYear;
+      return stripTime(target) - stripTime(today); // ms
+    }
+    function dayOfYear(month,day){
+      const d = new Date(2024, month-1, day);
+      const start = new Date(2024,0,1);
+      return Math.floor((d-start)/86400000)+1;
+    }
+
+    function isTemplateValid(t, A, B){
+      const nameA = A.name||"", nameB = B.name||"";
+      const firstA = firstName(nameA), firstB = firstName(nameB);
+      const vowelsA = vowelsCount(nameA), vowelsB = vowelsCount(nameB);
+      const consA = consonantsCount(nameA), consB = consonantsCount(nameB);
+      const lenA = (nameA||"").replace(/\s+/g,"").length;
+      const lenB = (nameB||"").replace(/\s+/g,"").length;
+      const firstLenA = firstA.length, firstLenB = firstB.length;
+      const wordsA = wordsCount(nameA), wordsB = wordsCount(nameB);
+      const dblA = hasDoubleLetters(nameA), dblB = hasDoubleLetters(nameB);
+      const bdA = A.birthday, bdB = B.birthday;
+      const hA = A.heightInInches, hB = B.heightInInches;
+
+      function oneTrue(x,y){ return (x && !y) || (!x && y); }
+
+      if(/sooner upcoming birthday/i.test(t)){
+        if(!bdA || !bdB) return false;
+        const dA = nextBirthdayOffset(bdA.month,bdA.day);
+        const dB = nextBirthdayOffset(bdB.month,bdB.day);
+        return dA !== dB;
+      }
+      if(/earlier birthday in the year/i.test(t)){
+        if(!bdA || !bdB) return false;
+        const ya = dayOfYear(bdA.month,bdA.day);
+        const yb = dayOfYear(bdB.month,bdB.day);
+        return ya !== yb;
+      }
+      if(/is taller/i.test(t)){
+        if(hA==null || hB==null) return false;
+        return hA !== hB;
+      }
+      if(/is shorter/i.test(t)){
+        if(hA==null || hB==null) return false;
+        return hA !== hB;
+      }
+      if(/comes first alphabetically/i.test(t)){
+        return nameA.localeCompare(nameB) !== 0;
+      }
+      if(/comes last alphabetically/i.test(t)){
+        return nameA.localeCompare(nameB) !== 0;
+      }
+      if(/longer full name/i.test(t)){
+        return lenA !== lenB;
+      }
+      if(/longer first name/i.test(t)){
+        return firstLenA !== firstLenB;
+      }
+      if(/more vowels/i.test(t)){
+        return vowelsA !== vowelsB;
+      }
+      if(/more consonants/i.test(t)){
+        return consA !== consB;
+      }
+      if(/double letters/i.test(t)){
+        return oneTrue(dblA, dblB);
+      }
+      if(/current month/i.test(t)){
+        if(!bdA || !bdB) return false;
+        const thisMonth = new Date().getMonth()+1;
+        const inA = bdA.month === thisMonth;
+        const inB = bdB.month === thisMonth;
+        return oneTrue(inA, inB);
+      }
+      if(/more words in their name/i.test(t)){
+        return wordsA !== wordsB;
+      }
+      if(/ends earlier in the alphabet/i.test(t)){
+        const endA = (onlyLetters(nameA).slice(-1)||"").charCodeAt(0)||0;
+        const endB = (onlyLetters(nameB).slice(-1)||"").charCodeAt(0)||0;
+        return endA !== endB;
+      }
+      return true;
+    }
+
+    // ===== Wire up & init =====
+    $("#periodSelect").addEventListener("change", (e)=>{ setPeriod(e.target.value); });
+    $("#periodPick").addEventListener("change", updateCounters);
+    $("#rosterTitle").addEventListener("change", ()=>{ rosterTitles[currentPeriod] = $("#rosterTitle").value || `Period ${currentPeriod}`; saveAll(); updateCounters(); });
+    $("#pickStudent").addEventListener("click", pickStudent);
+    $("#facePersonAB").addEventListener("click", facePersonAB);
+    $("#shoulderPartnerAB").addEventListener("click", shoulderPartnerAB);
+    $("#groupNum").addEventListener("click", groupNum);
+    $("#personNum").addEventListener("click", personNum);
+    $("#randomSeeWho").addEventListener("click", randomSeeWho);
+    $("#resetSeen").addEventListener("click", resetSeen);
+    $("#saveQuestions").addEventListener("click", saveAll);
+    $("#loadRoster").addEventListener("click", ()=>loadRosterFromText($("#rosterText").value));
+    $("#saveRoster").addEventListener("click", ()=>{ saveAll(); setOutput("Saved to this computer ✅"); });
+    $("#fileInput").addEventListener("change",(e)=>{
+      const file = e.target.files?.[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{ $("#rosterText").value = reader.result; loadRosterFromText(reader.result); };
+      reader.readAsText(file);
+    });
+    $("#downloadTemplate").addEventListener("click", downloadTemplate);
+    $("#avoidRepeats").addEventListener("change", saveAll);
+
+    function updateUI(){ renderTable(); updateCounters(); }
+    function resetSeen(){
+      const p = $("#periodPick").value;
+      seenByPeriod[p] = [];
+      saveAll(); updateCounters(); setOutput(`Seen list reset for Period ${p} ✅`);
+    }
+
+    // CSV/template helpers
+    function parseCSV(text){
+      const rows=[]; let i=0, cur="", inQ=false, row=[];
+      while(i<text.length){
+        const ch = text[i];
+        if(inQ){
+          if(ch==='"' && text[i+1]==='"'){ cur+='"'; i+=2; continue; }
+          if(ch==='"'){ inQ=false; i++; continue; }
+          cur+=ch; i++; continue;
+        }else{
+          if(ch===','){ row.push(cur); cur=""; i++; continue; }
+          if(ch==='"'){ inQ=true; i++; continue; }
+          if(ch==='\r'){ i++; continue; }
+          if(ch==='\n'){ row.push(cur); rows.push(row); row=[]; cur=""; i++; continue; }
+          cur+=ch; i++; continue;
+        }
+      }
+      row.push(cur); rows.push(row);
+      return rows;
+    }
+    function loadRosterFromText(text){
+      text = String(text||"").trim(); let parsed=[];
+      if(!text){
+        rosters[currentPeriod] = []; seenByPeriod[currentPeriod] = []; saveAll();
+        renderTable(); updateCounters(); return;
+      }
+      if(text.includes(",")){
+        const rows = parseCSV(text);
+        if(!rows || rows.length===0) return;
+        const header = rows[0].map(h=>h.trim().toLowerCase());
+        let nameIdx=0, bIdx=-1, hIdx=-1;
+        if(header.includes("name")) nameIdx = header.indexOf("name");
+        if(header.includes("birthday")) bIdx = header.indexOf("birthday");
+        if(header.includes("height")) hIdx = header.indexOf("height");
+        const start = header.includes("name") ? 1 : 0;
+        for(let r=start; r<rows.length; r++){
+          const row = rows[r];
+          const name = (row[nameIdx] || row[0] || "").trim();
+          if(!name) continue;
+          const bday = (bIdx>=0 && row[bIdx]) ? parseBirthday(row[bIdx]) : null;
+          const height = (hIdx>=0 && row[hIdx]) ? parseHeight(row[hIdx]) : null;
+          parsed.push({name, birthday:bday, heightInInches:height});
+        }
+      }else{
+        parsed = text.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(name=>({name,birthday:null,heightInInches:null}));
+      }
+      rosters[currentPeriod] = parsed;
+      seenByPeriod[currentPeriod] = [];
+      rosterTitles[currentPeriod] = $("#rosterTitle").value || `Period ${currentPeriod}`;
+      saveAll();
+      $("#rosterMeta").textContent = `Loaded ${parsed.length} students into Period ${currentPeriod}.`;
+      renderTable(); updateCounters(); setOutput(`Roster loaded for Period ${currentPeriod} ✅`);
+    }
+    function downloadTemplate(){
+      const rows = [
+        ["Name","Birthday","Height"],
+        ["Alex Doe","2008-11-03","66"],
+        ["Brianna Ray","11/14","62"],
+        ["Carlos M","", "70"],
+        ["Dev Patel","2009-01-08","170cm"]
+      ];
+      const csv = rows.map(r=>r.map(v=>/[,"]/.test(v)?('\"'+String(v).replace(/\"/g,'\"\"')+'\"'):v).join(",")).join("\\n");
+      const blob = new Blob([csv], {type:"text/csv"});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "roster_template.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    // Init
+    loadAll();
+    setPeriod("1");
+  </script>
+</body>
+</html>
